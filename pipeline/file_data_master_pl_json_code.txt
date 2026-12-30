@@ -1,0 +1,244 @@
+{
+    "name": "file_data_master_pl",
+    "objectId": "cb989a85-fd57-4a76-9f5a-887a256c9b20",
+    "properties": {
+        "activities": [
+            {
+                "name": "Act_set_variable_Pipeline_Start",
+                "type": "SetVariable",
+                "dependsOn": [],
+                "policy": {
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "variableName": "V_Pipeline_Start_Time",
+                    "value": {
+                        "value": "@utcNow()",
+                        "type": "Expression"
+                    }
+                }
+            },
+            {
+                "name": "Act_Lookup_To_Get_LastRun_Status_Completed",
+                "type": "Lookup",
+                "dependsOn": [
+                    {
+                        "activity": "Act_set_variable_Pipeline_Start",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "source": {
+                        "type": "DataWarehouseSource",
+                        "sqlReaderQuery": {
+                            "value": "select is_last_run_completed FROM CONFIGURATION.[pipeline_run_status] where pipeline_name = '@{pipeline().PipelineName}'",
+                            "type": "Expression"
+                        },
+                        "queryTimeout": "02:00:00",
+                        "partitionOption": "None"
+                    },
+                    "firstRowOnly": false,
+                    "datasetSettings": {
+                        "annotations": [],
+                        "linkedService": {
+                            "name": "DW",
+                            "properties": {
+                                "annotations": [],
+                                "type": "DataWarehouse",
+                                "typeProperties": {
+                                    "endpoint": "ob3lt5k7fkve7pyojui6dir46i-wxx27fjxwnrulem7ko7ywktd2u.datawarehouse.fabric.microsoft.com",
+                                    "artifactId": "5a09dae3-9725-40bf-8b46-ff327951dffb",
+                                    "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5"
+                                }
+                            }
+                        },
+                        "type": "DataWarehouseTable",
+                        "schema": []
+                    }
+                }
+            },
+            {
+                "name": "Act_if_Check_Pipeline_Run_Status",
+                "type": "IfCondition",
+                "dependsOn": [
+                    {
+                        "activity": "Act_Lookup_To_Get_LastRun_Status_Completed",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "expression": {
+                        "value": "@equals(activity('Act_Lookup_To_Get_LastRun_Status_Completed').output.value[0].is_last_run_completed, 1)",
+                        "type": "Expression"
+                    },
+                    "ifFalseActivities": [
+                        {
+                            "name": "Act-Script_Update_Last_Pipeline_Run_Status_Flag-to-",
+                            "type": "Script",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "linkedService": {
+                                "name": "DW",
+                                "properties": {
+                                    "annotations": [],
+                                    "type": "DataWarehouse",
+                                    "typeProperties": {
+                                        "endpoint": "ob3lt5k7fkve7pyojui6dir46i-wxx27fjxwnrulem7ko7ywktd2u.datawarehouse.fabric.microsoft.com",
+                                        "artifactId": "5a09dae3-9725-40bf-8b46-ff327951dffb",
+                                        "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5"
+                                    }
+                                }
+                            },
+                            "typeProperties": {
+                                "scripts": [
+                                    {
+                                        "type": "Query",
+                                        "text": {
+                                            "value": "UPDATE CONFIGURATION.[pipeline_run_status] Set is_last_run_completed = 1 where pipeline_name = '@{pipeline().PipelineName}'",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                ],
+                                "scriptBlockExecutionTimeout": "02:00:00"
+                            }
+                        }
+                    ],
+                    "ifTrueActivities": [
+                        {
+                            "name": "Act-Script_Update_Last_Pipeline_Run_Status_Flag",
+                            "type": "Script",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "linkedService": {
+                                "name": "DW",
+                                "properties": {
+                                    "annotations": [],
+                                    "type": "DataWarehouse",
+                                    "typeProperties": {
+                                        "endpoint": "ob3lt5k7fkve7pyojui6dir46i-wxx27fjxwnrulem7ko7ywktd2u.datawarehouse.fabric.microsoft.com",
+                                        "artifactId": "5a09dae3-9725-40bf-8b46-ff327951dffb",
+                                        "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5"
+                                    }
+                                }
+                            },
+                            "typeProperties": {
+                                "scripts": [
+                                    {
+                                        "type": "Query",
+                                        "text": {
+                                            "value": "UPDATE CONFIGURATION.[pipeline_run_status] Set is_last_run_completed = 0 where pipeline_name = '@{pipeline().PipelineName}'",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                ],
+                                "scriptBlockExecutionTimeout": "02:00:00"
+                            }
+                        },
+                        {
+                            "name": "Act-Invoke-File-System-Data_Process_Pipeline",
+                            "type": "ExecutePipeline",
+                            "dependsOn": [
+                                {
+                                    "activity": "Act-Script_Update_Last_Pipeline_Run_Status_Flag",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "secureInput": false
+                            },
+                            "typeProperties": {
+                                "pipeline": {
+                                    "referenceName": "7dd9bb4d-4daa-4a2f-8df1-75ad3af874bf",
+                                    "type": "PipelineReference"
+                                },
+                                "waitOnCompletion": true,
+                                "parameters": {
+                                    "masterPipelineRunID": {
+                                        "value": "@pipeline().RunId",
+                                        "type": "Expression"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name": "Act-Script_Update_Last_Pipeline_Run_Status_Flag-to-1",
+                            "type": "Script",
+                            "dependsOn": [
+                                {
+                                    "activity": "Act-Invoke-File-System-Data_Process_Pipeline",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "linkedService": {
+                                "name": "DW",
+                                "properties": {
+                                    "annotations": [],
+                                    "type": "DataWarehouse",
+                                    "typeProperties": {
+                                        "endpoint": "ob3lt5k7fkve7pyojui6dir46i-wxx27fjxwnrulem7ko7ywktd2u.datawarehouse.fabric.microsoft.com",
+                                        "artifactId": "5a09dae3-9725-40bf-8b46-ff327951dffb",
+                                        "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5"
+                                    }
+                                }
+                            },
+                            "typeProperties": {
+                                "scripts": [
+                                    {
+                                        "type": "Query",
+                                        "text": {
+                                            "value": "UPDATE CONFIGURATION.[pipeline_run_status] Set is_last_run_completed = 1 where pipeline_name = '@{pipeline().PipelineName}'",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                ],
+                                "scriptBlockExecutionTimeout": "02:00:00"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "variables": {
+            "V_Pipeline_Start_Time": {
+                "type": "String"
+            }
+        },
+        "lastModifiedByObjectId": "ec20f273-1d8d-4ef3-b5f8-4e0f2d4703a8",
+        "lastPublishTime": "2026-12-21T17:54:32Z"
+    }
+}

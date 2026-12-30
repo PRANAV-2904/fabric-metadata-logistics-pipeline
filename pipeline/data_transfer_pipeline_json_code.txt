@@ -1,0 +1,95 @@
+{
+    "name": "data_transfer_pipeline",
+    "objectId": "7dd9bb4d-4daa-4a2f-8df1-75ad3af874bf",
+    "properties": {
+        "activities": [
+            {
+                "name": "act_notebook_source_to_bronze",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "c8f4c446-8c30-4c95-9f3a-3ab924835f90",
+                    "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5",
+                    "parameters": {
+                        "masterPipelineRunID": {
+                            "value": "12345",
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "act_notebook_bronze_to_silver",
+                "type": "TridentNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "act_notebook_source_to_bronze",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "da795d6c-1340-4807-9e55-ff4787112ae9",
+                    "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5",
+                    "parameters": {
+                        "masterPipelineRunID": {
+                            "value": "1234",
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "act_notebook_silver_to_load",
+                "type": "TridentNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "act_notebook_bronze_to_silver",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "8afb4af4-f8c2-476f-b1c5-53e4997cd69f",
+                    "workspaceId": "95afefb5-b337-4563-919f-53bf8b2a63d5",
+                    "parameters": {
+                        "masterPipelineRunID": {
+                            "value": "1234",
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        ],
+        "parameters": {
+            "masterPipelineRunID": {
+                "type": "string"
+            }
+        },
+        "lastModifiedByObjectId": "ec20f273-1d8d-4ef3-b5f8-4e0f2d4703a8",
+        "lastPublishTime": "2026-12-21T17:43:42Z"
+    }
+}
